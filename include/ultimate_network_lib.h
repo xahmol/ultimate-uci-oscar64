@@ -23,6 +23,10 @@ void uii_getnetaddr(char iface);                      // [UNTESTED] Fills uii_da
 void uii_setipaddr(char iface, const char *ipconfig12); // [UNTESTED] Set interface IP config (12-byte blob, see .c file)
 char uii_tcpconnect(char *host, unsigned short port); // [UNTESTED] Open TCP socket; returns socket id
 char uii_udpconnect(char *host, unsigned short port); // Open UDP socket; returns socket id
+char uii_udp_open_local(char *host, unsigned short port, unsigned short localport); // Firmware 3.16+: UDP socket with a local port; returns socket id
+char uii_udp_sendto(char socketid, const char *ip4, unsigned short port, const char *data, unsigned length); // Firmware 3.16+: send a datagram to an address
+unsigned uii_udp_recvfrom(char socketid, unsigned short length); // Firmware 3.16+: read a datagram and its sender into uii_data
+char uii_udp_setpeer(char socketid, const char *ip4, unsigned short port); // Firmware 3.16+: change a UDP socket's peer
 void uii_socketclose(char socketid);                  // Close socket by id
 unsigned uii_socketread(char socketid, unsigned short length); // Read up to length bytes into uii_data
 void uii_socketwrite(char socketid, char *data);      // [UNTESTED] Write null-terminated PETSCII string to socket

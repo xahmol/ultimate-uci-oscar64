@@ -5,14 +5,14 @@
 Based on the Ultimate II Dos Lib by Scott Hutter and Francesco Sblendorio.
 Adapted for Oscar64 by Xander Mol.
 
-**Library version 1.0.0** — repository
+**Library version 1.5.0** — repository
 https://github.com/xahmol/ultimate-uci-oscar64. Projects include it as a git
 submodule; fixes and extensions are made in that repository and released
 with a new version (see its `README.md` and `CHANGELOG.md`). The version is
 available at compile time as `UII_LIB_VERSION` (§3).
 
 **Status:** the library wraps every command of released firmware
-(3.14/3.15a) that works on an Ultimate II+, except the HTTP target that is
+(3.14 to 3.16) that works on an Ultimate II+, except the HTTP target that is
 new in 3.15 (left out). §17 lists every firmware command and how the
 library covers it. It uses no dynamic allocation (§18). The canonical copy
 was set up 2026-10-02 from the DMBoot 128 v5 copy (itself built on the
@@ -329,8 +329,12 @@ UCI command (see UBoot64's `iec_select_partition()`).
 | `NET_CMD_TCP_SOCKET_CONNECT` | `0x07` | Open TCP connection |
 | `NET_CMD_UDP_SOCKET_CONNECT` | `0x08` | Open UDP connection |
 | `NET_CMD_SOCKET_CLOSE` | `0x09` | Close socket |
+| `NET_CMD_UDP_OPEN_LOCAL` | `0x0A` | UDP socket with a local port (3.16+) |
 | `NET_CMD_SOCKET_READ` | `0x10` | Read from socket |
 | `NET_CMD_SOCKET_WRITE` | `0x11` | Write to socket |
+| `NET_CMD_SEND_TO` | `0x17` | Datagram to an address (3.16+) |
+| `NET_CMD_RECV_FROM` | `0x18` | Datagram with its sender (3.16+) |
+| `NET_CMD_SET_PEER` | `0x19` | Change a UDP socket's peer (3.16+) |
 
 `NET_CMD_SET_INTERFACE` (`0x03`) is intentionally not defined: its handler in firmware's `network_target.cc` is compiled out, so it currently does nothing on real hardware. Not wrapped until firmware re-enables it.
 
@@ -1913,7 +1917,65 @@ unsigned uii_socketread(char socketid, unsigned short length);
 | `socketid` | Socket ID |
 | `length` | Maximum bytes to read |
 
-**Returns:** Number of bytes actually available in the firmware's receive buffer (`uii_data[0]` \| `uii_data[1] << 8`). The actual data follows at `uii_data[2]+`.
+**Returns:** Number of bytes actually available in the firmware's receive buffer (`uii_data[0]` \| `uii_data[1] << 8`). The actual data follows at `uii_data[2]+`. `NET_NO_DATA` (`0xFFFF`, status `"02,NO DATA"`) when nothing has arrived; `0` with status `"01"` when the other side has closed a TCP connection.
+
+**Notes:** Firmware 3.16 answers at once when there is no data; before, after 40 ms. Do not count reads as a timeout: use a clock or frames between them.
+
+---
+
+### `uii_udp_open_local`
+
+```c
+char uii_udp_open_local(char *host, unsigned short port, unsigned short localport);
+```
+
+**Purpose:** Open a UDP socket on a chosen local port (firmware 3.16+), so others can send to it.
+
+**Parameters:**
+
+| Parameter | Description |
+|-----------|-------------|
+| `host` | The peer's name or address, in ASCII. `0.0.0.0`: datagrams from any address; sending then only with `uii_udp_sendto()` |
+| `port` | The peer's port, never 0. Only datagrams sent from this port arrive, also with `0.0.0.0`; for any port call `uii_udp_setpeer()` with address and port 0 afterwards |
+| `localport` | The local port; 0: a free one |
+
+**Returns:** Socket ID; the local port in `uii_data[1]`, `uii_data[2]` (low byte first). Status `"89"`: the port is in use, or reserved by the firmware.
+
+---
+
+### `uii_udp_sendto`
+
+```c
+char uii_udp_sendto(char socketid, const char *ip4, unsigned short port, const char *data, unsigned length);
+```
+
+**Purpose:** Send one datagram to an address of 4 bytes (firmware 3.16+). The data is binary, at most `UII_COMMAND_MAX - 9` bytes. The socket's own peer stays as it is.
+
+**Returns:** `1` on success, `0` on an error.
+
+---
+
+### `uii_udp_recvfrom`
+
+```c
+unsigned uii_udp_recvfrom(char socketid, unsigned short length);
+```
+
+**Purpose:** Read one datagram and its sender (firmware 3.16+). Never waits.
+
+**Returns:** Number of bytes at `uii_data + NET_RECV_DATA`, or `NET_NO_DATA`. The sender's address is at `uii_data[2]`-`[5]`, its port at `[6]`, `[7]` (low byte first). `length`: 1 to `DATA_QUEUE_SZ - 8`. Status `"04"`: the datagram was longer, and its rest is lost.
+
+---
+
+### `uii_udp_setpeer`
+
+```c
+char uii_udp_setpeer(char socketid, const char *ip4, unsigned short port);
+```
+
+**Purpose:** Change a UDP socket's peer (firmware 3.16+). Address and port both 0: no peer. What has arrived before stays to be read.
+
+**Returns:** `1` on success, `0` on an error.
 
 ---
 
@@ -2267,18 +2329,29 @@ if (UII_SUCCESS)
 
 ### NTP Time Sync via UDP
 
+Firmware 3.16+. For older firmware, build the request as a command of its own
+(`uii_socketwrite` ends at the first zero byte) and read with `uii_socketread`,
+the data then at `uii_data + 2`.
+
 ```c
-char socketid;
+static const char server[4] = {162, 159, 200, 1};   // time.cloudflare.com
 char ntpbuf[48] = {0};
 ntpbuf[0] = 0x1B;            // NTP request: LI=0, VN=3, Mode=3
+char any[] = {0x30, 0x2e, 0x30, 0x2e, 0x30, 0x2e, 0x30, 0};     // "0.0.0.0" in ASCII
 
-socketid = uii_udpconnect("pool.ntp.org", 123);
+char s = uii_udp_open_local(any, 123, 0);
 if (UII_SUCCESS)
 {
-    uii_socketwrite(socketid, ntpbuf);  // send NTP request
-    uii_socketread(socketid, 48);       // read NTP response
-    // parse uii_data[2..49] for timestamp
-    uii_socketclose(socketid);
+    uii_udp_sendto(s, server, 123, ntpbuf, 48);
+    unsigned n = NET_NO_DATA;
+    for (char i = 0; i < 5 && n == NET_NO_DATA; i++)
+    {
+        for (char f = 0; f < 50; f++)
+            vic_waitFrame();            // a second between the reads
+        n = uii_udp_recvfrom(s, 48);
+    }
+    // n == 48: seconds since 1900 at uii_data[NET_RECV_DATA + 40..43], high byte first
+    uii_socketclose(s);
 }
 ```
 
@@ -2350,6 +2423,7 @@ commands don't exist).
 | Network | `0x04` MAC, `0x05` IP, `0x06` set IP | `uii_getnetaddr`, `uii_getipaddress`, `uii_setipaddr` | |
 | Network | `0x07`/`0x08` TCP/UDP connect | `uii_tcpconnect`, `uii_udpconnect` | |
 | Network | `0x09`-`0x11` close/read/write | `uii_socketclose`, `uii_socketread`, `uii_socketwrite*`, `uii_tcp_next*` | |
+| Network | `0x0A`, `0x17`-`0x19` UDP with addresses | `uii_udp_open_local`, `uii_udp_sendto`, `uii_udp_recvfrom`, `uii_udp_setpeer` | 3.16+; since 1.5.0 |
 | Network | `0x12`-`0x15` TCP listener | none | not in released firmware (see §4) |
 | SoftIEC | `0x01`, `0x10`-`0x16`, `0x22`, `0x23` | §14 | 3.15+ |
 | SoftIEC | `0x20` add partition | `uii_add_partition` | 3.15+ |
@@ -2414,7 +2488,8 @@ anything else, so a 404 or 500 page is not seen; after a raw exchange
 (measured on a U64, firmware 3.15a, 2026-10-17, by U64 BBC BASIC;
 corrected in 1.4.1). `uii_http_status_code()` gives the server's code
 only for JSON replies; a program that needs status codes speaks HTTP
-itself over a TCP socket (`ultimate_network_lib`).
+itself over a TCP socket (`ultimate_network_lib`). Firmware 3.16 fails a
+request after 30 seconds without progress; before, it waited for ever.
 
 **Strings are ASCII.** URLs, header lines, keys, values and paths are sent
 as raw bytes. With `petscii.h`'s charmap, string literals are PETSCII;
@@ -2638,6 +2713,10 @@ function to Tested in this table when a project has used it on hardware.
 | `uii_tcp_nextline` | **Untested** | not used by any project yet |
 | `uii_tcp_nextline_ascii` | **Untested** | not used by any project yet |
 | `uii_tcpconnect` | **Untested** | not used by any project yet |
+| `uii_udp_open_local` | Tested | 1.5.0; tests/udp_test.c on a U64-II, firmware 3.16 |
+| `uii_udp_recvfrom` | Tested | 1.5.0; tests/udp_test.c on a U64-II, firmware 3.16 |
+| `uii_udp_sendto` | Tested | 1.5.0; tests/udp_test.c on a U64-II, firmware 3.16 |
+| `uii_udp_setpeer` | Tested | 1.5.0; tests/udp_test.c on a U64-II, firmware 3.16 |
 | `uii_udpconnect` | Tested | used in DMBoot, UBoot64-v2 |
 | `uii_unmount_disk` | Tested | used in UBoot64-v2 |
 | `uii_wait_for_uci` | Tested | used in UltimateDemo2026, DMBoot, UBoot64-v2, landoficeandfire, mandelbrot-upic |

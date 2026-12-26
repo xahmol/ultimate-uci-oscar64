@@ -15,7 +15,7 @@ CFLAGS  = -i=include -O2 -dNOFLOAT -n
 LIBSRCS = $(wildcard include/*.c include/*.h)
 VERSION = $(shell cat VERSION)
 
-.PHONY: all check check-version check-modplay-api check-hbplay-api smoke speedprobe upictest hbplaytest clean
+.PHONY: all udptest check check-version check-modplay-api check-hbplay-api smoke speedprobe upictest hbplaytest clean
 all: check
 
 check: check-version build/compile_all64.prg build/compile_all128.prg build/compile_modplay64.prg check-modplay-api build/compile_hbplay64.prg check-hbplay-api
@@ -64,6 +64,8 @@ build/compile_all128.prg: build/compile_all.c
 
 smoke: build/smoke64.prg
 
+udptest: build/udptest64.prg
+
 # Hardware test of the Upic module (display, drawing, save/load). Split
 # picture layout: columns 0-19 at $E000, the rest from $2400.
 upictest: build/upictest.prg
@@ -84,6 +86,10 @@ build/hbplaytest.prg: tests/hbplay_test.c $(LIBSRCS) $(wildcard include/heartbea
 speedprobe: build/speedprobe.prg
 
 build/speedprobe.prg: tests/speed_probe.c $(LIBSRCS)
+	@mkdir -p build
+	$(OSCAR64) $(CFLAGS) -tm=c64 -o=$@ $<
+
+build/udptest64.prg: tests/udp_test.c $(LIBSRCS)
 	@mkdir -p build
 	$(OSCAR64) $(CFLAGS) -tm=c64 -o=$@ $<
 

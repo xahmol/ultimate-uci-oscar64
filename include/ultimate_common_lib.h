@@ -22,9 +22,9 @@ Patches and pull requests are welcome
 // incompatible API changes, MINOR for new functions, PATCH for fixes.
 // Must match the VERSION file; `make check` verifies this.
 #define UII_LIB_VERSION_MAJOR 1
-#define UII_LIB_VERSION_MINOR 4
-#define UII_LIB_VERSION_PATCH 6
-#define UII_LIB_VERSION "1.4.6"
+#define UII_LIB_VERSION_MINOR 5
+#define UII_LIB_VERSION_PATCH 0
+#define UII_LIB_VERSION "1.5.0"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -171,8 +171,14 @@ struct UII_WRITE
 #define NET_CMD_TCP_SOCKET_CONNECT 0x07
 #define NET_CMD_UDP_SOCKET_CONNECT 0x08
 #define NET_CMD_SOCKET_CLOSE 0x09
+#define NET_CMD_UDP_OPEN_LOCAL 0x0A		// firmware 3.16+
 #define NET_CMD_SOCKET_READ 0x10
 #define NET_CMD_SOCKET_WRITE 0x11
+#define NET_CMD_SEND_TO 0x17			// firmware 3.16+
+#define NET_CMD_RECV_FROM 0x18			// firmware 3.16+
+#define NET_CMD_SET_PEER 0x19			// firmware 3.16+
+#define NET_RECV_DATA 8				// uii_udp_recvfrom: the datagram's place in uii_data
+#define NET_NO_DATA 0xFFFF			// a read's length when nothing has arrived
 
 // Uncomment for debug output
 //#define DEBUG

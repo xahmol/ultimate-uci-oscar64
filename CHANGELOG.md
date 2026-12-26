@@ -5,6 +5,31 @@ All notable changes to ultimate-uci-oscar64. Versions follow
 changes (renamed or removed functions, changed parameters), MINOR for new
 functions, PATCH for fixes that keep the API.
 
+## [1.5.0] - 2026-12-26
+
+### Added (firmware 3.16)
+
+- `uii_udp_open_local`, `uii_udp_sendto`, `uii_udp_recvfrom` and
+  `uii_udp_setpeer`: the four new network commands (`0x0A`, `0x17`-`0x19`).
+  Older firmware answers `"21,UNKNOWN COMMAND"`. Test program:
+  `make udptest` (all its checks pass on a
+  U64-II with 3.16).
+- `NET_NO_DATA`: a read's length when nothing has arrived.
+
+### Fixed
+
+- The socket write functions stored a zero two bytes past the command, past
+  the shared buffer's end with the longest text.
+
+### Documentation
+
+- Firmware 3.16: `uii_socketread` answers at once when there is no data
+  (40 ms before), so a program must not count reads as time; HTTP requests
+  fail after 30 seconds without progress. The manual's NTP example did not wait
+  for the answer and sent one byte only: rewritten.
+- Firmware 3.16: a TwoMegabyter `.crt` needs type 88 (87 is now Magic Desk
+  Plus).
+
 ## [1.4.6] - 2026-11-11
 
 ### Fixed (documentation)

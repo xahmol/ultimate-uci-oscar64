@@ -5,7 +5,7 @@ Commodore 64 Ultimate**, for the
 [Oscar64](https://github.com/drmortalwombat/oscar64) compiler:
 
 - the **Ultimate Command Interface (UCI)**: every command of firmware
-  3.15a's targets (DOS, control, network, SoftIEC and HTTP), on the C64 and
+  3.16's targets (DOS, control, network, SoftIEC and HTTP), on the C64 and
   the C128, without dynamic allocation;
 - **Ultimate 64 hardware**: turbo speed control, the Ultimate Audio DMA
   voices, a ProTracker MOD player, a Heartbeat Soundtracker player and the
