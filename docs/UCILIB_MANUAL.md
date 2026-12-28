@@ -5,7 +5,7 @@
 Based on the Ultimate II Dos Lib by Scott Hutter and Francesco Sblendorio.
 Adapted for Oscar64 by Xander Mol.
 
-**Library version 1.5.0** — repository
+**Library version 1.5.1** — repository
 https://github.com/xahmol/ultimate-uci-oscar64. Projects include it as a git
 submodule; fixes and extensions are made in that repository and released
 with a new version (see its `README.md` and `CHANGELOG.md`). The version is
@@ -1529,7 +1529,7 @@ void uii_save_reu(char size);
 
 **Data returned:** Transfer summary string, e.g. `"$008000 BYTES SAVED FROM REU $852000"`.
 
-**Status:** `"00,OK"`, `"02,REQUEST TRUNCATED"` (file smaller than REU), or a filesystem error.
+**Status:** `"00,OK"` or a filesystem error.
 
 ---
 
@@ -1545,9 +1545,11 @@ void uii_load_reu(char size);
 
 **Data returned:** Transfer summary string, e.g. `"$003000 BYTES LOADED TO REU $126800"`.
 
-**Status:** `"00,OK"`, `"02,REQUEST TRUNCATED"` (file shorter than requested REU size), or a filesystem error.
+**Status:** `"00,OK"` (also when the file is shorter than `size`), `"02,REQUEST TRUNCATED"` when the load was stopped, or a filesystem error.
 
 **Notes (both functions):** they always use REU address 0. A `size` index above 7 is ignored (nothing is sent).
+
+Up to 1.5.0 both asked for 16 MB *plus* `size`, which the firmware cut to 16 MB: `uii_load_reu` always loaded the whole file and answered `"02,REQUEST TRUNCATED"`, and `uii_save_reu` always wrote 16 MB. Since 1.5.1 the length is `size`. **A program that passed a `size` smaller than its file now gets only that part of the file.** Pass 7 (16 MB) to load a file of any size.
 
 ---
 
@@ -2629,7 +2631,7 @@ function to Tested in this table when a project has used it on hardware.
 | `uii_get_ramdisk_info` | Tested | GeoUltra tests/smoke/gud64.c: status `00,OK`, 8 data bytes all 0 with no GEOS RAM disk (U64-II, fw 3.15a, 2026-10-29) |
 | `uii_get_time` | Tested | used in DMBoot, UBoot64-v2 |
 | `uii_getinterfacecount` | **Untested** | not used by any project yet |
-| `uii_getipaddress` | **Untested** | not used by any project yet |
+| `uii_getipaddress` | Tested | probe program on a U64-II, firmware 3.16: read the own address |
 | `uii_getnetaddr` | **Untested** | not used by any project yet |
 | `uii_getpalette` | Tested | used in UltimateDemo2026 |
 | `uii_http_body_add_array` | **Untested** | not used by any project yet |
@@ -2647,21 +2649,21 @@ function to Tested in this table when a project has used it on hardware.
 | `uii_http_body_remove` | **Untested** | not used by any project yet |
 | `uii_http_body_up` | **Untested** | not used by any project yet |
 | `uii_http_exchange` | **Untested** | not used by any project yet |
-| `uii_http_exchange_raw` | **Untested** | not used by any project yet |
+| `uii_http_exchange_raw` | Tested | UBoot64 v4.1.0 on a U64-II, firmware 3.16: `PUT /v1/runners:run_crt` on the own Ultimate |
 | `uii_http_free_all` | **Untested** | not used by any project yet |
 | `uii_http_header_add` | **Untested** | not used by any project yet |
-| `uii_http_header_create` | **Untested** | not used by any project yet |
-| `uii_http_header_free` | **Untested** | not used by any project yet |
+| `uii_http_header_create` | Tested | UBoot64 v4.1.0 on a U64-II, firmware 3.16: PUT and GET |
+| `uii_http_header_free` | Tested | UBoot64 v4.1.0 on a U64-II, firmware 3.16 |
 | `uii_http_header_list` | **Untested** | not used by any project yet |
 | `uii_http_header_query` | **Untested** | not used by any project yet |
-| `uii_http_identify` | **Untested** | not used by any project yet |
-| `uii_http_status_code` | **Untested** | not used by any project yet |
+| `uii_http_identify` | Tested | UBoot64 v4.1.0 on a U64-II, firmware 3.16 |
+| `uii_http_status_code` | Tested | UBoot64 v4.1.0 on a U64-II, firmware 3.16 |
 | `uii_identify` | Tested | used in UltimateDemo2026, DMBoot, UBoot64-v2, heartbeat-demo |
 | `uii_isdataavailable` | Tested | used in DMBoot, UBoot64-v2 |
 | `uii_ismoredataavailable` | Tested | used in DMBoot, UBoot64-v2 |
 | `uii_isstatusdataavailable` | Tested (indirect) | via uii_readstatus |
 | `uii_load_config` | Tested | UBoot64-v2 (program settings files); fixed in 1.2.1 |
-| `uii_load_reu` | Tested | used in UltimateDemo2026, DMBoot, UBoot64-v2, heartbeat-demo, landoficeandfire, mandelbrot-upic |
+| `uii_load_reu` | Tested | the length fix of 1.5.1 checked by its command bytes only, not yet on hardware; before that used in UltimateDemo2026, DMBoot, UBoot64-v2, heartbeat-demo, landoficeandfire, mandelbrot-upic |
 | `uii_load_reu_at` | Tested | used in UltimateDemo2026; GeoUltra tests/smoke/guseek.c: after `uii_seek_file` it loads from the file position (U64-II, fw 3.15a, 2026-10-28); gud64.c: whole D64, D81 and DNP images (2026-10-29) |
 | `uii_loadIntoRamDisk` | Tested (trial only) | GeoUltra tests/smoke/gud64.c: `whatif` = 1 with a D64 returned status `91` (meaning undocumented; U64-II, fw 3.15a, 2026-10-29); a real load not tried |
 | `uii_load_reu_preload` | **Untested** | not used by any project yet |

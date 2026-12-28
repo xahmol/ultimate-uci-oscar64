@@ -5,6 +5,26 @@ All notable changes to ultimate-uci-oscar64. Versions follow
 changes (renamed or removed functions, changed parameters), MINOR for new
 functions, PATCH for fixes that keep the API.
 
+## [1.5.1] - 2026-12-28
+
+### Fixed
+
+- `uii_load_reu` and `uii_save_reu` asked for 16 MB plus the chosen size (the
+  highest length byte was always 1). The firmware cut that to 16 MB, so a
+  load always read the whole file and answered `"02,REQUEST TRUNCATED"`, and
+  a save always wrote 16 MB. The length is now the chosen size, and the
+  normal answer `"00,OK"`. **Check your calls when updating:** a `size`
+  smaller than the file now loads only that part of it; 7 loads any file.
+  Found with UBoot64. The command bytes were checked for all sizes; not yet
+  run on hardware.
+
+### Documentation
+
+- Manual section 20: `uii_getipaddress`, `uii_http_identify`,
+  `uii_http_header_create`, `uii_http_exchange_raw`,
+  `uii_http_header_free` and `uii_http_status_code` tested on a U64-II with
+  firmware 3.16.
+
 ## [1.5.0] - 2026-12-26
 
 ### Added (firmware 3.16)

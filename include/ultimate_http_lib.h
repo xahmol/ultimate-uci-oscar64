@@ -85,10 +85,10 @@ UII_HTTP_NO_HANDLE when it fails; uii_status then holds the reason.
 #define UII_HTTP_OK (uii_status[0] == 0x30 && uii_status[1] == 0x30 && uii_status[2] == 0x30)
 
 // prototypes
-void uii_http_identify(void);                                    // [UNTESTED] "ULTIMATE HTTP TARGET V1.0" in uii_data
+void uii_http_identify(void);                                    // "ULTIMATE HTTP TARGET V1.0" in uii_data
 void uii_http_free_all(void);                                    // [UNTESTED] Free every header and body handle
-char uii_http_header_create(char verb, const char *url);         // [UNTESTED] New request header; returns handle
-void uii_http_header_free(char handle);                          // [UNTESTED] Free a header handle
+char uii_http_header_create(char verb, const char *url);         // New request header; returns handle
+void uii_http_header_free(char handle);                          // Free a header handle
 void uii_http_header_add(char handle, const char *line);         // [UNTESTED] Add/replace "Key: value"
 unsigned uii_http_header_query(char handle, const char *key);    // [UNTESTED] Value of key in uii_data; returns length
 unsigned uii_http_header_list(char handle, char index);          // [UNTESTED] Entry index (1..), or 0 = all, in uii_data
@@ -107,8 +107,8 @@ void uii_http_body_move(char handle, const char *path);          // [UNTESTED] M
 void uii_http_body_remove(char handle, const char *path);        // [UNTESTED] Remove the entry at path
 void uii_http_body_query(char handle, const char *path);         // [UNTESTED] Start reading the value at path (stream)
 char uii_http_exchange(char header, char body, char *resp_header, char *resp_body); // [UNTESTED] Request, JSON reply as handles
-void uii_http_exchange_raw(char header, char body);              // [UNTESTED] Request, raw reply (stream)
-int uii_http_status_code(void);                                  // [UNTESTED] HTTP code from uii_status, or -1
+void uii_http_exchange_raw(char header, char body);              // Request, raw reply (stream)
+int uii_http_status_code(void);                                  // HTTP code from uii_status, or -1
 
 #pragma compile("ultimate_http_lib.c")
 

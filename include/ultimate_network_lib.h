@@ -18,7 +18,7 @@ Patches and pull requests are welcome
 #define _ULTIMATE_NETWORK_LIB_H_
 
 // prototypes
-void uii_getipaddress(void);                          // [UNTESTED] IP, netmask, gateway of interface 0 in uii_data (3x 4 bytes)
+void uii_getipaddress(void);                          // IP, netmask, gateway of interface 0 in uii_data (3x 4 bytes)
 void uii_getnetaddr(char iface);                      // [UNTESTED] Fills uii_data[0..5] with the interface's MAC address
 void uii_setipaddr(char iface, const char *ipconfig12); // [UNTESTED] Set interface IP config (12-byte blob, see .c file)
 char uii_tcpconnect(char *host, unsigned short port); // [UNTESTED] Open TCP socket; returns socket id

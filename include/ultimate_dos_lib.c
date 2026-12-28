@@ -621,8 +621,9 @@ void uii_save_reu(char size)
 // The data that is returned is a more detailed string, indicating the number of bytes written from which
 // address, such as: “$008000 BYTES SAVED FROM REU $852000”.
 {
-	char cmd[] = {0x00, DOS_CMD_SAVE_REU, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0x00, 0x01};
-	char sizes[8] = {0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff};
+	char cmd[] = {0x00, DOS_CMD_SAVE_REU, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+	// Length, 4 bytes, low byte first: 128 KB << size (16 MB is $01000000)
+	char sizes[8] = {0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x00};
 
 	// Reject invalid size indexes instead of reading past sizes[]
 	if (size >= sizeof(sizes))
@@ -630,6 +631,7 @@ void uii_save_reu(char size)
 		return;
 	}
 	cmd[8] = sizes[size];
+	cmd[9] = (size == 7) ? 0x01 : 0x00;
 	uii_settarget(TARGET_DOS1);
 	uii_sendcommand(cmd, 10);
 	uii_readdata();
@@ -656,8 +658,9 @@ void uii_load_reu(char size)
 // The data that is returned is a more detailed string, indicating the number of bytes read at which
 // address, such as: “$003000 BYTES LOADED TO REU $126800”
 {
-	char cmd[] = {0x00, DOS_CMD_LOAD_REU, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0x01};
-	char sizes[8] = {0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff};
+	char cmd[] = {0x00, DOS_CMD_LOAD_REU, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+	// Length, 4 bytes, low byte first: 128 KB << size (16 MB is $01000000)
+	char sizes[8] = {0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x00};
 
 	// Reject invalid size indexes instead of reading past sizes[]
 	if (size >= sizeof(sizes))
@@ -665,6 +668,7 @@ void uii_load_reu(char size)
 		return;
 	}
 	cmd[8] = sizes[size];
+	cmd[9] = (size == 7) ? 0x01 : 0x00;
 
 	uii_settarget(TARGET_DOS1);
 	uii_sendcommand(cmd, 10);
